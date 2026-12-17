@@ -64,7 +64,7 @@ class API
                 if (!is_null($db)) {
                     $data = $db->direct('select id,val from msgraph_environments');
                     if (count($data) == 0) {
-                        throw new \Exception('no setup');
+                        throw new \Exception('no setup found in msgraph_environments 1');
                     }
                     foreach ($data as $d) {
                         self::$ENV[$d['id']] = $d['val'];
