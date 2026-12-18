@@ -165,11 +165,11 @@ class MSGraphMail implements MailInterface
             $requestBody = new SendMailPostRequestBody();
             $message = new Message();
             $message->setSubject($subject);
-            $message->setFrom(
-                (new Recipient())->setEmailAddress(
-                    (new EmailAddress())->setAddress(MSGraphAPI::env('mailFromAddress'))
-                )
-            );
+            $fromAddress = new EmailAddress();
+            $fromAddress->setAddress(MSGraphAPI::env('mailFromAddress'));
+            $fromRecipient = new Recipient();
+            $fromRecipient->setEmailAddress($fromAddress);
+            $message->setFrom($fromRecipient);
 
             if ($bodyText !== '') {
                 $messageBody = new ItemBody();
@@ -185,8 +185,10 @@ class MSGraphMail implements MailInterface
                 $message->setBody($messageBody);
             }
 
+            $toAddress = new EmailAddress();
+            $toAddress->setAddress($recipient);
             $toRecipient = new Recipient();
-            $toRecipient->setEmailAddress((new EmailAddress())->setAddress($recipient));
+            $toRecipient->setEmailAddress($toAddress);
             $message->setToRecipients([$toRecipient]);
 
             $attachmentsArray = [];
@@ -224,8 +226,10 @@ class MSGraphMail implements MailInterface
                 $graphClient->me()->sendMail()->post($requestBody)->wait();
             }
         } catch (ODataError $exception) {
+            App::logger('microsoft-mail')->error($exception->getError()->getMessage(), ['recipient' => $recipient, 'subject' => $subject]);
             throw new \Exception($exception->getError()->getMessage());
         } catch (ApiException $exception) {
+            App::logger('microsoft-mail')->error($exception->getError()->getMessage(), ['recipient' => $recipient, 'subject' => $subject]);
             throw new \Exception($exception->getMessage());
         }
     }
